@@ -2,9 +2,6 @@
 Обладает всеми методами для работы с:
 музыкой, звуковыми эффектами и параметрами звуков. */
 
-import * as core from "/game/core.js";
-import * as main from "/game/main.js";
-
 
 class SudokuAudio{
     // Класс аудиодвижка игры.
@@ -15,35 +12,79 @@ class SudokuAudio{
         // Инициализирует методы и параметры
         // для работы с аудиофайлами игры.
 
-        throw new TypeError("myMethod() must be implemented by subclass");
+        this.volume = {
+            music: 0.5,
+            sound_effect: 0.7,
+        };
+        this.musicEl = null;
+        this.muted = false;
+        // Простая карта звуков: ключ → частота (синтез через WebAudio)
+        this._ctx = null;
     }
 
-    getAudio(){
+    _ensureContext() {
+        // Метод для получения контекста.
+
+        if (!this._ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this._ctx = new AC();
+        }
+        return this._ctx;
+    }
+
+    getAudio(type){
         // Метод, получающий аудиофайл 
         // для последующей работы.
 
-        throw new TypeError("myMethod() must be implemented by subclass");
+        return { type, volume: this.volume[type] ?? 0.5 };
     }
 
-    playAudio(){
+    playAudio(name){
         // Метод, проигрывающий аудиофайл 
         // типа `sound_effect` или `music`.
 
-        throw new TypeError("myMethod() must be implemented by subclass");
+        if (this.muted) return;
+        const ctx = this._ensureContext();
+        if (!ctx) return;
+
+        const map = {
+            click: { freq: 660, dur: 0.05, type: "sine" },
+            place: { freq: 880, dur: 0.08, type: "triangle" },
+            error: { freq: 220, dur: 0.2, type: "sawtooth" },
+            clue: { freq: 1320, dur: 0.15, type: "sine" },
+            win: { freq: 1760, dur: 0.3, type: "sine" },
+            lose: { freq: 110, dur: 0.4, type: "sawtooth" },
+            start: { freq: 440, dur: 0.1, type: "sine" },
+        };
+        const cfg = map[name];
+        if (!cfg) return;
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = cfg.type;
+        osc.frequency.value = cfg.freq;
+        const vol = this.volume.sound_effect;
+        gain.gain.setValueAtTime(vol, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + cfg.dur);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + cfg.dur);
     }
 
-    getVolume(){
+    getVolume(type){
         // Метод, получающий громкость аудио
         // типа `sound_effect` или `music`.
 
-        throw new TypeError("myMethod() must be implemented by subclass");
+        return this.volume[type] ?? 0.5;
     }
 
-    setVolume(){
+    setVolume(type, value){
         // Метод, устанавливающий громкость аудио 
         // типа `sound_effect` или `music`.
 
-        throw new TypeError("myMethod() must be implemented by subclass");
+        if (type in this.volume) {
+            this.volume[type] = Math.max(0, Math.min(1, value));
+        }
     }
 }
 

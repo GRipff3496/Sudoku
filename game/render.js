@@ -2,8 +2,7 @@
 Обладает всеми методами для отрисовки:
 фона, поля, цифр и визуальных эффектов. */
 
-import * as core from "/game/core.js";
-import * as main from "/game/main.js";
+import { SIZE, BOX } from "./core.js";
 
 
 class SudokuRender{
@@ -11,42 +10,254 @@ class SudokuRender{
     // Предназначен для рендера визуала игры
     // и содержит все нужные для этого методы.
 
-    constructor(){
+    constructor(mainRef){
         // Инициализирует методы и параметры
         // для работы с визуалом игры.
 
-        throw new TypeError("myMethod() must be implemented by subclass");
+        this.main = mainRef;
+        this.boardEl = document.getElementById("board");
+        this.numpadEl = document.getElementById("numpad");
+        this.errorsEl = document.getElementById("errors-counter");
+        this.timerEl = document.getElementById("timer");
+        this.menuOverlay = document.getElementById("menu-overlay");
+        this.endOverlay = document.getElementById("end-overlay");
+        this.endTitle = document.getElementById("end-title");
+        this.endMessage = document.getElementById("end-message");
+        this.newBtnEl = document.getElementById("btn-new");
+        this.musicSlider = document.getElementById("music-volume");
+        this.sfxSlider = document.getElementById("sfx-volume");
+        this.musicValueEl = document.getElementById("music-volume-value");
+        this.sfxValueEl = document.getElementById("sfx-volume-value");
+
+        this.cellEls = [];
+        this.numBtnEls = [];
+    }
+
+    init() {
+        // Метод для инициализации.
+
+        this._buildBoard();
+        this._buildNumpad();
+        this._bindEvents();
+    }
+
+    _buildBoard() {
+        // Метод, отрисовывающий доску.
+
+        this.boardEl.innerHTML = "";
+        this.cellEls = [];
+        for (let i = 0; i < SIZE * SIZE; i++) {
+            const row = Math.floor(i / SIZE);
+            const col = i % SIZE;
+            const el = document.createElement("div");
+            el.className = "cell";
+            el.dataset.index = i;
+            el.dataset.row = row;
+            el.dataset.col = col;
+            el.addEventListener("click", () => this.main.selectCell(i));
+            this.boardEl.appendChild(el);
+            this.cellEls.push(el);
+        }
+    }
+
+    _buildNumpad() {
+        // Метод, отрисовывающий набор цифр.
+
+        this.numpadEl.innerHTML = "";
+        this.numBtnEls = [];
+        for (let n = 1; n <= 9; n++) {
+            const btn = document.createElement("button");
+            btn.className = "num-btn";
+            btn.textContent = n;
+            btn.dataset.num = n;
+            btn.addEventListener("click", () => this.main.handleNumberAndMove(n));
+            this.numpadEl.appendChild(btn);
+            this.numBtnEls.push(btn);
+        }
+    }
+
+    _bindEvents() {
+        // Метод, строящий ивенты.
+
+        document.getElementById("btn-menu").addEventListener("click", () => this.main.selectMenu());
+        document.getElementById("btn-continue").addEventListener("click", () => this.main.selectContinue());
+        document.getElementById("btn-end").addEventListener("click", () => this.main.selectEnd());
+        document.getElementById("btn-clue").addEventListener("click", () => this.main.getAClue());
+        this.newBtnEl.addEventListener("click", () => this.main.startGame("medium"));
+        document.getElementById("btn-play-again").addEventListener("click", () => this.main.startGame("medium"));
+
+        // Слайдер громкости музыки
+        this.musicSlider.addEventListener("input", () => {
+            const v = Number(this.musicSlider.value) / 100;
+            this.main.setVolume("music", v);
+            this.musicValueEl.textContent = `${Math.round(v * 100)}%`;
+        });
+
+        // Слайдер громкости звуковых эффектов
+        this.sfxSlider.addEventListener("input", () => {
+            const v = Number(this.sfxSlider.value) / 100;
+            this.main.setVolume("sound_effect", v);
+            this.sfxValueEl.textContent = `${Math.round(v * 100)}%`;
+            // Даём игроку услышать эффект при отпускании/движении
+            this.main.audio.playAudio("click");
+        });
+    }
+
+    // ---------- Рендер ----------
+
+    fullRender() {
+        // Метод, совершающий полный рендер.
+
+        this.renderBackground();
+        this.renderField();
+        this.renderNumbers();
+        this.renderButtons();
+        this.renderEffects();
+        this.updateStats();
+        this.updateNewButton();
     }
 
     renderBackground(){
         // Метод для рендера заднего плана игры.
 
-        throw new TypeError("myMethod() must be implemented by subclass");
+        // Фон задан в CSS; здесь можно добавить динамику при необходимости
     }
 
     renderButtons(){
         // Метод для рендера кнопок:
         // Меню, Цифры, Подсказка и др.
 
-        throw new TypeError("myMethod() must be implemented by subclass");
+        const core = this.main.core;
+        for (const btn of this.numBtnEls) {
+            const n = Number(btn.dataset.num);
+            btn.classList.toggle("selected", core.selectedNumber === n);
+        }
     }
 
     renderEffects(){
         // Метод для рендера визуальных эффектов.
 
-        throw new TypeError("myMethod() must be implemented by subclass");
+        // Эффекты запускаются точечно через flashError / flashClue
     }
 
     renderField(){
         // Метод для рендера полей игры.
 
-        throw new TypeError("myMethod() must be implemented by subclass");
+        const core = this.main.core;
+        for (let i = 0; i < this.cellEls.length; i++) {
+            const el = this.cellEls[i];
+            const cell = core.field[i];
+            el.classList.remove("selected", "highlight", "error", "game-digit", "player-digit");
+
+            if (cell?.tag === "game") el.classList.add("game-digit");
+            if (cell?.tag === "player") el.classList.add("player-digit");
+
+            // Выделение выбранной клетки
+            if (core.selectedCell === i) el.classList.add("selected");
+
+            // Подсветка строки/столбца/блока выбранной клетки
+            if (core.selectedCell != null && core.selectedCell !== i) {
+                const sr = Math.floor(core.selectedCell / SIZE);
+                const sc = core.selectedCell % SIZE;
+                const r = Math.floor(i / SIZE);
+                const c = i % SIZE;
+                const sameRow = r === sr;
+                const sameCol = c === sc;
+                const sameBox = Math.floor(r / BOX) === Math.floor(sr / BOX) &&
+                                Math.floor(c / BOX) === Math.floor(sc / BOX);
+                if (sameRow || sameCol || sameBox) el.classList.add("highlight");
+            }
+        }
     }
 
     renderNumbers(){
         // Метод для рендера цифр внутри клеток полей.
 
-        throw new TypeError("myMethod() must be implemented by subclass");
+        const core = this.main.core;
+        for (let i = 0; i < this.cellEls.length; i++) {
+            const v = core.field[i]?.value;
+            this.cellEls[i].textContent = v == null ? "" : String(v);
+        }
+    }
+
+    updateStats() {
+        // Метод, обновляющий состояние.
+
+        const core = this.main.core;
+        this.errorsEl.textContent = `Ошибки: ${core.errors} / ${core.maxErrors}`;
+        this.updateTimer();
+    }
+
+    updateNewButton() {
+        // Метод, скрывающий кнопку "Новая игра",
+        // пока партия активна. Показываем её снова,
+        // когда игра не идёт или завершена.
+
+        const core = this.main.core;
+        const hide = core.isPlaying && !core.isOver;
+        this.newBtnEl.classList.toggle("hidden", hide);
+    }
+
+    updateVolumeControls() {
+        // Метод, синхронизирующий ползунки громкости
+        // с текущими значениями из аудиодвижка.
+        // Вызывается при открытии меню.
+
+        const music = this.main.audio.getVolume("music");
+        const sfx = this.main.audio.getVolume("sound_effect");
+
+        this.musicSlider.value = String(Math.round(music * 100));
+        this.sfxSlider.value = String(Math.round(sfx * 100));
+        this.musicValueEl.textContent = `${Math.round(music * 100)}%`;
+        this.sfxValueEl.textContent = `${Math.round(sfx * 100)}%`;
+    }
+
+    updateTimer() {
+        // Метод, обновляющий таймер.
+
+        const core = this.main.core;
+        if (!core.isPlaying) return;
+        const sec = core.elapsed || 0;
+        const m = String(Math.floor(sec / 60)).padStart(2, "0");
+        const s = String(sec % 60).padStart(2, "0");
+        this.timerEl.textContent = `${m}:${s}`;
+    }
+
+    flashError(index) {
+        // Метод для flash ошибок.
+
+        const el = this.cellEls[index];
+        if (!el) return;
+        el.classList.add("error");
+        setTimeout(() => el.classList.remove("error"), 400);
+    }
+
+    flashClue(index) {
+        // Метод для flash подсказок.
+
+        const el = this.cellEls[index];
+        if (!el) return;
+        el.classList.add("clue-flash");
+        setTimeout(() => el.classList.remove("clue-flash"), 700);
+    }
+
+    showMenu(visible) {
+        // Метод для отрисовка меню.
+
+        this.menuOverlay.classList.toggle("hidden", !visible);
+        if (visible) this.updateVolumeControls();
+    }
+
+    showEnd(title, message) {
+        // Метод для отрисовки конца игры.
+
+        if (title == null) {
+            this.endOverlay.classList.add("hidden");
+            return;
+        }
+        this.endTitle.textContent = title;
+        this.endMessage.textContent = message ?? "";
+        this.endOverlay.classList.remove("hidden");
     }
 }
 

@@ -3,10 +3,10 @@
 Передаёт команды игрока в audio.js, core.js, render.js, sdk.js
 и возвращает результаты их работы игроку. */
 
-import * as audio from "/game/audio.js";
-import * as main from "/game/core.js";
-import * as render from "/game/render.js";
-import * as sdk from "/game/sdk.js";
+import { SudokuCore } from "./core.js";
+import { SudokuAudio } from "./audio.js";
+import { SudokuRender } from "./render.js";
+import { SudokuSDK } from "./sdk.js";
 
 
 class SudokuMain{
@@ -18,63 +18,169 @@ class SudokuMain{
         // Инициализирует параметры и методы для работы с модулями
         // и взаимодействия с игроком.
 
-        throw new TypeError("myMethod() must be implemented by subclass");
+        this.core = new SudokuCore();
+        this.audio = new SudokuAudio();
+        this.render = new SudokuRender(this);
+        this.sdk = new SudokuSDK();
+
+        this.isMenuOpen = false;
+
+        // Инициализация DOM и восстановление сохранённой игры
+        this.render.init();
+        const restored = this.core.load();
+        if (restored && this.core.isPlaying && !this.core.isOver) {
+            this.render.fullRender();
+        } else {
+            this.core.clearSave();
+            this.render.fullRender();
+        }
+
+        // Запуск тика таймера
+        this._lastTick = 0;
+        this._tick = this._tick.bind(this);
+        requestAnimationFrame(this._tick);
     }
 
-    startGame(){
+    _tick(ts) {
+        // Метод, отвечающий за тики.
+
+        const dt = ts - this._lastTick;
+        this._lastTick = ts;
+        this.core.update(dt);
+        this.render.updateTimer();
+        requestAnimationFrame(this._tick);
+    }
+
+    // ---------- Команды игрока ----------
+
+    startGame(difficulty = "medium"){
         // Метод, передающий ядру команду запустить игру.
         // Срабатывает при нажатии кнопки старта игры
         // со стороны игрока.
 
-        throw new TypeError("myMethod() must be implemented by subclass");
+        this.core.clearSave();
+        this.core.gameGenerate(difficulty);
+        this.render.fullRender();
+        this.audio.playAudio("start");
+        this._hideEndOverlay();
     }
 
-    selectNumber(){
+    restartGame() {
+        // Метод, перезапускающий игру.
+
+        this.startGame("medium");
+    }
+
+    selectNumber(num){
         // Метод, выбирающий цифру, на кнопку которой
         // нажал игрок. Нужен для получения данных для хода.
 
-        throw new TypeError("myMethod() must be implemented by subclass");
+        this.core.selectNumber(num);
+        this.render.renderButtons();
+        this.audio.playAudio("click");
     }
 
-    selectCell(){
+    selectCell(index){
         // Метод, выбирающий клетку поля, на которую
         // нажал игрок. Нужен для получения данных для хода.
 
-        throw new TypeError("myMethod() must be implemented by subclass");
+        const ok = this.core.selectCell(index);
+        this.render.fullRender();
+        if (ok) this.audio.playAudio("click");
     }
 
     makeAMove(){
         // Метод, совершающий ход выбранной цифрой
         // на выбранную клетку поля.
 
-        throw new TypeError("myMethod() must be implemented by subclass");
+        const res = this.core.placeNumber();
+        this.render.fullRender();
+        if (res.ok) {
+            if (res.error) {
+                this.audio.playAudio("error");
+                this.render.flashError(res.index);
+            } else if (res.win) {
+                this.audio.playAudio("win");
+                this._showEndOverlay("Победа!", "Вы решили судоку!");
+            } else {
+                this.audio.playAudio("place");
+            }
+        } else if (res.reason === "max_errors") {
+            this.audio.playAudio("lose");
+            this._showEndOverlay("Поражение", "Исчерпан лимит ошибок.");
+        }
     }
 
     getAClue(){
         // Метод, вызывающий подсказку по команде игрока.
 
-        throw new TypeError("myMethod() must be implemented by subclass");
+        const res = this.core.startClue();
+        this.render.fullRender();
+        if (res.ok) {
+            this.audio.playAudio("clue");
+            this.render.flashClue(res.index);
+            if (res.win) {
+                this.audio.playAudio("win");
+                this._showEndOverlay("Победа!", "Вы решили судоку!");
+            }
+        } else if (res.reason === "no_clues") {
+            this.audio.playAudio("error");
+        }
     }
 
     selectMenu(){
         // Метод, открывающий главное меню,
         // если игрок нажимает кнопку меню.
 
-        throw new TypeError("myMethod() must be implemented by subclass");
+        this.isMenuOpen = true;
+        this.render.showMenu(true);
+        this.audio.playAudio("click");
     }
     
     selectContinue(){
         // Метод, закрывающий меню.
         // Продолжает игру по команде игрока.
 
-        throw new TypeError("myMethod() must be implemented by subclass");
+        this.isMenuOpen = false;
+        this.render.showMenu(false);
+        this.audio.playAudio("click");
+    }
+
+    setVolume(type, value){
+        // Метод, передающий команду изменить громкость
+        // в аудиодвижок. Вызывается из render при
+        // движении ползунков в меню.
+
+        this.audio.setVolume(type, value);
     }
 
     selectEnd(){
         // Метод, передающий команду о принудительном 
         // завершении игры по команде игрока.
 
-        throw new TypeError("myMethod() must be implemented by subclass");
+        this.core.endGame("player");
+        this.render.showMenu(false);
+        this.isMenuOpen = false;
+        this._showEndOverlay("Игра завершена", "Вы завершили игру.");
+        this.audio.playAudio("click");
+    }
+
+    // ---------- Вспомогательное ----------
+
+    _showEndOverlay(title, message) {
+        this.render.showEnd(title, message);
+    }
+
+    _hideEndOverlay() {
+        this.render.showEnd(null, null);
+    }
+
+    // Обработка нажатия на цифру с последующим ходом (если клетка выбрана)
+    handleNumberAndMove(num) {
+        this.selectNumber(num);
+        if (this.core.selectedCell != null) {
+            this.makeAMove();
+        }
     }
 }
 
