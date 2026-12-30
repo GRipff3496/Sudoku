@@ -11,7 +11,7 @@
         <header class="top-bar">
             <button id="btn-menu" class="icon-btn" title="Меню">☰</button>
             <div class="stats">
-                <span id="errors-counter">Ошибки: 0 / 3</span>
+                <span id="errors-counter" data-i18n="stats.errors" data-i18n-vars="current=0,max=3"></span>
                 <span id="timer">00:00</span>
             </div>
         </header>
@@ -23,29 +23,29 @@
         <footer class="controls">
             <div id="numpad" class="numpad"></div>
             <div class="action-row">
-                <button id="btn-clue" class="action-btn">Подсказка</button>
-                <button id="btn-new" class="action-btn">Новая игра</button>
+                <button id="btn-clue" class="action-btn" data-i18n="btn.clue">Подсказка</button>
+                <button id="btn-new" class="action-btn" data-i18n="btn.new">Новая игра</button>
             </div>
         </footer>
 
-                <div id="menu-overlay" class="overlay hidden">
+        <div id="menu-overlay" class="overlay hidden">
             <div class="modal">
-                <h2>Меню</h2>
+                <h2 data-i18n="menu.title">Меню</h2>
 
                 <div class="volume-row">
-                    <label for="music-volume">Музыка</label>
+                    <label for="music-volume" data-i18n="menu.music">Музыка</label>
                     <input type="range" id="music-volume" min="0" max="100" step="1" value="50">
                     <span id="music-volume-value">50%</span>
                 </div>
 
                 <div class="volume-row">
-                    <label for="sfx-volume">Звуки</label>
+                    <label for="sfx-volume" data-i18n="menu.sfx">Звуки</label>
                     <input type="range" id="sfx-volume" min="0" max="100" step="1" value="70">
                     <span id="sfx-volume-value">70%</span>
                 </div>
 
-                <button id="btn-continue" class="action-btn">Продолжить</button>
-                <button id="btn-end" class="action-btn danger">Завершить игру</button>
+                <button id="btn-continue" class="action-btn" data-i18n="menu.continue">Продолжить</button>
+                <button id="btn-end" class="action-btn danger" data-i18n="menu.end">Завершить игру</button>
             </div>
         </div>
 
@@ -53,7 +53,7 @@
             <div class="modal">
                 <h2 id="end-title">Игра завершена</h2>
                 <p id="end-message"></p>
-                <button id="btn-play-again" class="action-btn">Играть снова</button>
+                <button id="btn-play-again" class="action-btn" data-i18n="btn.playAgain">Играть снова</button>
             </div>
         </div>
     </div>

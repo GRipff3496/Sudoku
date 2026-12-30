@@ -1,0 +1,17 @@
+{
+  "menu.title": "Меню",
+  "menu.continue": "Продолжить",
+  "menu.end": "Завершить игру",
+  "menu.music": "Музыка",
+  "menu.sfx": "Звуки",
+  "btn.clue": "Подсказка",
+  "btn.new": "Новая игра",
+  "btn.playAgain": "Играть снова",
+  "stats.errors": "Ошибки: {current} / {max}",
+  "end.win.title": "Победа!",
+  "end.win.message": "Вы решили судоку!",
+  "end.lose.title": "Поражение",
+  "end.lose.message": "Исчерпан лимит ошибок.",
+  "end.quit.title": "Игра завершена",
+  "end.quit.message": "Вы завершили игру."
+}

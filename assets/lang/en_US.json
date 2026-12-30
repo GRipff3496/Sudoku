@@ -1,4 +1,17 @@
 {
-    "game.file.item_key": "Example item name",
-    "game.file.ui_key": "Example UI name"
+  "menu.title": "Menu",
+  "menu.continue": "Continue",
+  "menu.end": "End Game",
+  "menu.music": "Music",
+  "menu.sfx": "Sound",
+  "btn.clue": "Hint",
+  "btn.new": "New Game",
+  "btn.playAgain": "Play Again",
+  "stats.errors": "Errors: {current} / {max}",
+  "end.win.title": "Victory!",
+  "end.win.message": "You solved the sudoku!",
+  "end.lose.title": "Defeat",
+  "end.lose.message": "Error limit reached.",
+  "end.quit.title": "Game Over",
+  "end.quit.message": "You ended the game."
 }

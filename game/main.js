@@ -101,13 +101,13 @@ class SudokuMain{
                 this.render.flashError(res.index);
             } else if (res.win) {
                 this.audio.playAudio("win");
-                this._showEndOverlay("Победа!", "Вы решили судоку!");
+                this._showEndOverlay("end.win.title", "end.win.message");
             } else {
                 this.audio.playAudio("place");
             }
         } else if (res.reason === "max_errors") {
             this.audio.playAudio("lose");
-            this._showEndOverlay("Поражение", "Исчерпан лимит ошибок.");
+            this._showEndOverlay("end.lose.title", "end.lose.message");
         }
     }
 
@@ -121,7 +121,7 @@ class SudokuMain{
             this.render.flashClue(res.index);
             if (res.win) {
                 this.audio.playAudio("win");
-                this._showEndOverlay("Победа!", "Вы решили судоку!");
+                this._showEndOverlay("end.win.title", "end.win.message");
             }
         } else if (res.reason === "no_clues") {
             this.audio.playAudio("error");
@@ -161,7 +161,7 @@ class SudokuMain{
         this.core.endGame("player");
         this.render.showMenu(false);
         this.isMenuOpen = false;
-        this._showEndOverlay("Игра завершена", "Вы завершили игру.");
+        this._showEndOverlay("end.quit.title", "end.quit.message");
         this.audio.playAudio("click");
     }
 

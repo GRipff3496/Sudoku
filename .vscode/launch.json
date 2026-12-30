@@ -4,8 +4,8 @@
         {
             "type": "editor-browser",
             "request": "launch",
-            "name": "Open index.html",
-            "url": "file://${workspaceFolder}/index.html"
+            "name": "Open via server",
+            "url": "http://localhost:8000/index.html"
         }
     ]
 }

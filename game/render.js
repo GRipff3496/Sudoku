@@ -3,6 +3,7 @@
 фона, поля, цифр и визуальных эффектов. */
 
 import { SIZE, BOX } from "./core.js";
+import { t } from "./i18n.js";
 
 
 class SudokuRender{
@@ -39,6 +40,24 @@ class SudokuRender{
         this._buildBoard();
         this._buildNumpad();
         this._bindEvents();
+        this.applyI18nToDOM();
+    }
+
+    applyI18nToDOM() {
+        // Проставляет переводы всем элементам с data-i18n.
+        // Вызывается при старте и при смене языка.
+
+        const els = document.querySelectorAll("[data-i18n]");
+        for (const el of els) {
+            const key = el.dataset.i18n;
+            const varsRaw = el.dataset.i18nVars || "";
+            const vars = {};
+            for (const pair of varsRaw.split(",")) {
+                const [k, v] = pair.split("=");
+                if (k) vars[k.trim()] = (v ?? "").trim();
+            }
+            el.textContent = t(key, vars);
+        }
     }
 
     _buildBoard() {
@@ -98,7 +117,6 @@ class SudokuRender{
             const v = Number(this.sfxSlider.value) / 100;
             this.main.setVolume("sound_effect", v);
             this.sfxValueEl.textContent = `${Math.round(v * 100)}%`;
-            // Даём игроку услышать эффект при отпускании/движении
             this.main.audio.playAudio("click");
         });
     }
@@ -184,7 +202,10 @@ class SudokuRender{
         // Метод, обновляющий состояние.
 
         const core = this.main.core;
-        this.errorsEl.textContent = `Ошибки: ${core.errors} / ${core.maxErrors}`;
+        this.errorsEl.textContent = t("stats.errors", {
+            current: core.errors,
+            max: core.maxErrors
+        });
         this.updateTimer();
     }
 
@@ -248,15 +269,16 @@ class SudokuRender{
         if (visible) this.updateVolumeControls();
     }
 
-    showEnd(title, message) {
+    showEnd(titleKey, messageKey) {
         // Метод для отрисовки конца игры.
+        // Принимает КЛЮЧИ локализации, а не готовый текст.
 
-        if (title == null) {
+        if (titleKey == null) {
             this.endOverlay.classList.add("hidden");
             return;
         }
-        this.endTitle.textContent = title;
-        this.endMessage.textContent = message ?? "";
+        this.endTitle.textContent = t(titleKey);
+        this.endMessage.textContent = t(messageKey ?? "");
         this.endOverlay.classList.remove("hidden");
     }
 }
