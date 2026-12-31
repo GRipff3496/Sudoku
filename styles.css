@@ -6,11 +6,11 @@
     --cell-border: #c9d2e0;
     --cell-thick: #2c3e50;
     --game-digit: #2c3e50;
-    --player-digit: #1e6fd9;
+    --player-digit: #606a77;
     --selected: #d6e8ff;
     --highlight: #eef4ff;
     --error: #ff5a5a;
-    --accent: #1e6fd9;
+    --accent: #606a77;
     --radius: 10px;
 }
 
@@ -115,15 +115,17 @@ body {
 .controls { margin-top: 12px; }
 
 .numpad {
-    display: grid;
-    grid-template-columns: repeat(9, 1fr);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 6px;
     margin-bottom: 10px;
 }
 
 .num-btn {
-    aspect-ratio: 1 / 1;
-    border: none;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--cell-border);
     border-radius: var(--radius);
     background: var(--board-bg);
     font-size: clamp(16px, 4vw, 22px);
@@ -131,27 +133,35 @@ body {
     color: var(--game-digit);
     cursor: pointer;
     box-shadow: 0 2px 6px rgba(0,0,0,0.08);
-    transition: transform 0.08s, background 0.12s;
+    transition: transform 0.08s, background 0.12s, border-color 0.12s;
 }
 
 .num-btn:active { transform: scale(0.94); }
-.num-btn.selected { background: var(--accent); color: #fff; }
+.num-btn.selected { background: var(--accent); color: #fff; border-color: var(--accent); }
 
 .action-row { display: flex; gap: 10px; }
 
 .action-btn {
     flex: 1;
     padding: 12px;
-    border: none;
+    border: 1px solid var(--cell-border);   /* ← было border: none */
     border-radius: var(--radius);
     background: var(--board-bg);
     font-size: 15px;
     font-weight: 600;
     cursor: pointer;
     box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    transition: border-color 0.12s, background 0.12s;
 }
 
-.action-btn.danger { color: var(--error); }
+.action-btn:hover {
+    border-color: var(--accent);
+}
+
+.action-btn.danger {
+    color: var(--error);
+    border-color: var(--error);
+}
 
 .overlay {
     position: fixed;
@@ -204,4 +214,86 @@ body {
     text-align: right;
     color: var(--accent);
     font-variant-numeric: tabular-nums;
+}
+
+/* Тонкая рамка у кнопок внутри модальных окон */
+.modal .action-btn {
+    border: 1px solid var(--cell-border);
+}
+
+.modal .action-btn.danger {
+    border-color: var(--error);
+}
+
+.difficulty-row {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.difficulty-label {
+    text-align: left;
+    color: var(--game-digit);
+}
+
+.difficulty-options {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.difficulty-option {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.difficulty-option input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.difficulty-option .dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid var(--cell-border);
+    background: #fff;
+    transition: border-color 0.15s, background 0.15s;
+    position: relative;
+}
+
+.difficulty-option .dot::after {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border-radius: 50%;
+    background: var(--accent);
+    transform: scale(0);
+    transition: transform 0.15s;
+}
+
+.difficulty-option input[type="radio"]:checked + .dot {
+    border-color: var(--accent);
+}
+
+.difficulty-option input[type="radio"]:checked + .dot::after {
+    transform: scale(1);
+}
+
+.difficulty-text {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--game-digit);
+}
+
+.difficulty-option input[type="radio"]:checked ~ .difficulty-text {
+    color: var(--accent);
 }

@@ -52,6 +52,8 @@ export async function setLocale(lang) {
 }
 
 export function getLocale() {
+    // Получение текущего языка.
+
     return currentLocale;
 }
 

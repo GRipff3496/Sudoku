@@ -32,6 +32,27 @@
             <div class="modal">
                 <h2 data-i18n="menu.title">Меню</h2>
 
+                <div class="difficulty-row">
+                    <span class="difficulty-label" data-i18n="menu.difficulty">Сложность</span>
+                    <div class="difficulty-options" role="radiogroup">
+                        <label class="difficulty-option">
+                            <input type="radio" name="difficulty" value="easy">
+                            <span class="dot"></span>
+                            <span class="difficulty-text" data-i18n="difficulty.easy">Легко</span>
+                        </label>
+                        <label class="difficulty-option">
+                            <input type="radio" name="difficulty" value="medium">
+                            <span class="dot"></span>
+                            <span class="difficulty-text" data-i18n="difficulty.medium">Средне</span>
+                        </label>
+                        <label class="difficulty-option">
+                            <input type="radio" name="difficulty" value="hard">
+                            <span class="dot"></span>
+                            <span class="difficulty-text" data-i18n="difficulty.hard">Сложно</span>
+                        </label>
+                    </div>
+                </div>
+
                 <div class="volume-row">
                     <label for="music-volume" data-i18n="menu.music">Музыка</label>
                     <input type="range" id="music-volume" min="0" max="100" step="1" value="50">

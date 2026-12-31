@@ -8,6 +8,13 @@ import { SudokuAudio } from "./audio.js";
 import { SudokuRender } from "./render.js";
 import { SudokuSDK } from "./sdk.js";
 
+// Сколько миллисекунд держать ошибочную цифру перед автоочисткой
+const ERROR_CLEAR_DELAY_MS = 3000;
+
+// Допустимые значения сложности
+const DIFFICULTIES = ["easy", "medium", "hard"];
+const DIFFICULTY_STORAGE_KEY = "sudoku_difficulty";
+
 
 class SudokuMain{
     // Главный класс игры.
@@ -24,6 +31,19 @@ class SudokuMain{
         this.sdk = new SudokuSDK();
 
         this.isMenuOpen = false;
+
+        // Таймеры автоочистки ошибочных цифр: index → timeoutId
+        this._errorTimers = new Map();
+
+        // Выбранная сложность (сохраняется между сессиями).
+        // Применяется при старте следующей новой игры.
+        this.difficulty = "medium";
+        try {
+            const savedDiff = localStorage.getItem(DIFFICULTY_STORAGE_KEY);
+            if (DIFFICULTIES.includes(savedDiff)) {
+                this.difficulty = savedDiff;
+            }
+        } catch (e) {}
 
         // Инициализация DOM и восстановление сохранённой игры
         this.render.init();
@@ -53,13 +73,20 @@ class SudokuMain{
 
     // ---------- Команды игрока ----------
 
-    startGame(difficulty = "medium"){
+    startGame(difficulty = this.difficulty){
         // Метод, передающий ядру команду запустить игру.
         // Срабатывает при нажатии кнопки старта игры
         // со стороны игрока.
 
+        // Применяем переданную сложность и запоминаем её
+        if (DIFFICULTIES.includes(difficulty)) {
+            this.difficulty = difficulty;
+            try { localStorage.setItem(DIFFICULTY_STORAGE_KEY, difficulty); } catch (e) {}
+        }
+
+        this._clearAllErrorTimers();
         this.core.clearSave();
-        this.core.gameGenerate(difficulty);
+        this.core.gameGenerate(this.difficulty);
         this.render.fullRender();
         this.audio.playAudio("start");
         this._hideEndOverlay();
@@ -68,7 +95,18 @@ class SudokuMain{
     restartGame() {
         // Метод, перезапускающий игру.
 
-        this.startGame("medium");
+        this.startGame(this.difficulty);
+    }
+
+    setDifficulty(diff){
+        // Метод, устанавливающий выбранную сложность.
+        // Применяется при следующей новой игре.
+        // Вызывается из render при переключении радио-кнопок в меню.
+
+        if (!DIFFICULTIES.includes(diff)) return;
+        this.difficulty = diff;
+        try { localStorage.setItem(DIFFICULTY_STORAGE_KEY, diff); } catch (e) {}
+        this.render.syncDifficultyUI();
     }
 
     selectNumber(num){
@@ -99,11 +137,15 @@ class SudokuMain{
             if (res.error) {
                 this.audio.playAudio("error");
                 this.render.flashError(res.index);
+                // Запускаем автоочистку ошибочной цифры
+                this._scheduleErrorClear(res.index);
             } else if (res.win) {
                 this.audio.playAudio("win");
                 this._showEndOverlay("end.win.title", "end.win.message");
             } else {
                 this.audio.playAudio("place");
+                // Успешный ход — снять возможный таймер ошибки в этой клетке
+                this._cancelErrorTimer(res.index);
             }
         } else if (res.reason === "max_errors") {
             this.audio.playAudio("lose");
@@ -117,6 +159,7 @@ class SudokuMain{
         const res = this.core.startClue();
         this.render.fullRender();
         if (res.ok) {
+            this._cancelErrorTimer(res.index);
             this.audio.playAudio("clue");
             this.render.flashClue(res.index);
             if (res.win) {
@@ -146,6 +189,18 @@ class SudokuMain{
         this.audio.playAudio("click");
     }
 
+    selectEnd(){
+        // Метод, передающий команду о принудительном 
+        // завершении игры по команде игрока.
+
+        this._clearAllErrorTimers();
+        this.core.endGame("player");
+        this.render.showMenu(false);
+        this.isMenuOpen = false;
+        this._showEndOverlay("end.quit.title", "end.quit.message");
+        this.audio.playAudio("click");
+    }
+
     setVolume(type, value){
         // Метод, передающий команду изменить громкость
         // в аудиодвижок. Вызывается из render при
@@ -154,21 +209,10 @@ class SudokuMain{
         this.audio.setVolume(type, value);
     }
 
-    selectEnd(){
-        // Метод, передающий команду о принудительном 
-        // завершении игры по команде игрока.
-
-        this.core.endGame("player");
-        this.render.showMenu(false);
-        this.isMenuOpen = false;
-        this._showEndOverlay("end.quit.title", "end.quit.message");
-        this.audio.playAudio("click");
-    }
-
     // ---------- Вспомогательное ----------
 
-    _showEndOverlay(title, message) {
-        this.render.showEnd(title, message);
+    _showEndOverlay(titleKey, messageKey) {
+        this.render.showEnd(titleKey, messageKey);
     }
 
     _hideEndOverlay() {
@@ -180,7 +224,55 @@ class SudokuMain{
         this.selectNumber(num);
         if (this.core.selectedCell != null) {
             this.makeAMove();
+            // После хода снимаем выделение цифры
+            this.core.selectedNumber = null;
+            this.render.renderButtons();
         }
+    }
+
+    // ---------- Автоочистка ошибочных цифр ----------
+
+    _scheduleErrorClear(index) {
+        // Планирует очистку клетки index через ERROR_CLEAR_DELAY_MS.
+        // Если таймер для этой клетки уже есть — перезапускает его.
+
+        this._cancelErrorTimer(index);
+        const id = setTimeout(() => {
+            this._errorTimers.delete(index);
+            this._clearErrorCell(index);
+        }, ERROR_CLEAR_DELAY_MS);
+        this._errorTimers.set(index, id);
+    }
+
+    _cancelErrorTimer(index) {
+        // Отменяет таймер очистки для клетки index, если он есть.
+
+        const id = this._errorTimers.get(index);
+        if (id != null) {
+            clearTimeout(id);
+            this._errorTimers.delete(index);
+        }
+    }
+
+    _clearAllErrorTimers() {
+        // Отменяет все запланированные очистки.
+
+        for (const id of this._errorTimers.values()) clearTimeout(id);
+        this._errorTimers.clear();
+    }
+
+    _clearErrorCell(index) {
+        // Очищает клетку, если в ней всё ещё стоит неверная цифра игрока.
+
+        if (this.core.isOver || !this.core.isPlaying) return;
+        const cell = this.core.field[index];
+        if (!cell || cell.tag !== "player") return;
+        if (cell.value === this.core.solution[index]) return; // уже исправлено
+
+        cell.value = null;
+        cell.tag = null;
+        this.core.save();
+        this.render.fullRender();
     }
 }
 

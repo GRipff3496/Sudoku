@@ -40,6 +40,7 @@ class SudokuRender{
         this._buildBoard();
         this._buildNumpad();
         this._bindEvents();
+        this.syncDifficultyUI();
         this.applyI18nToDOM();
     }
 
@@ -102,8 +103,23 @@ class SudokuRender{
         document.getElementById("btn-continue").addEventListener("click", () => this.main.selectContinue());
         document.getElementById("btn-end").addEventListener("click", () => this.main.selectEnd());
         document.getElementById("btn-clue").addEventListener("click", () => this.main.getAClue());
-        this.newBtnEl.addEventListener("click", () => this.main.startGame("medium"));
-        document.getElementById("btn-play-again").addEventListener("click", () => this.main.startGame("medium"));
+
+        // Старт новой игры из панели и из оверлея конца игры —
+        // с использованием выбранной сложности
+        this.newBtnEl.addEventListener("click", () => this.main.startGame(this.main.difficulty));
+        document.getElementById("btn-play-again").addEventListener("click",
+            () => this.main.startGame(this.main.difficulty));
+
+        // Радио-кнопки сложности
+        const diffRadios = document.querySelectorAll('input[name="difficulty"]');
+        for (const radio of diffRadios) {
+            radio.addEventListener("change", () => {
+                if (radio.checked) {
+                    this.main.setDifficulty(radio.value);
+                    this.main.audio.playAudio("click");
+                }
+            });
+        }
 
         // Слайдер громкости музыки
         this.musicSlider.addEventListener("input", () => {
@@ -130,6 +146,7 @@ class SudokuRender{
         this.renderField();
         this.renderNumbers();
         this.renderButtons();
+        this.updateNumpad();
         this.renderEffects();
         this.updateStats();
         this.updateNewButton();
@@ -150,6 +167,29 @@ class SudokuRender{
             const n = Number(btn.dataset.num);
             btn.classList.toggle("selected", core.selectedNumber === n);
         }
+    }
+
+    updateNumpad() {
+        // Метод, скрывающий цифры, которые уже некуда поставить.
+        // Если выбранная цифра стала недоступна — снимаем выбор.
+
+        const core = this.main.core;
+        const available = new Set(core.getAvailableNumbers());
+
+        // Если выбранная цифра пропала — сбрасываем выбор
+        if (core.selectedNumber != null && !available.has(core.selectedNumber)) {
+            core.selectedNumber = null;
+        }
+
+        for (const btn of this.numBtnEls) {
+            const n = Number(btn.dataset.num);
+            const ok = available.has(n);
+            btn.classList.toggle("hidden", !ok);
+            btn.disabled = !ok;
+        }
+
+        // Перерисовать подсветку выбранной цифры
+        this.renderButtons();
     }
 
     renderEffects(){
@@ -233,6 +273,16 @@ class SudokuRender{
         this.sfxValueEl.textContent = `${Math.round(sfx * 100)}%`;
     }
 
+    syncDifficultyUI() {
+        // Синхронизирует состояние радио-кнопок сложности
+        // с текущим значением в main.difficulty.
+
+        const radios = document.querySelectorAll('input[name="difficulty"]');
+        for (const radio of radios) {
+            radio.checked = radio.value === this.main.difficulty;
+        }
+    }
+
     updateTimer() {
         // Метод, обновляющий таймер.
 
@@ -266,7 +316,10 @@ class SudokuRender{
         // Метод для отрисовка меню.
 
         this.menuOverlay.classList.toggle("hidden", !visible);
-        if (visible) this.updateVolumeControls();
+        if (visible) {
+            this.updateVolumeControls();
+            this.syncDifficultyUI();
+        }
     }
 
     showEnd(titleKey, messageKey) {

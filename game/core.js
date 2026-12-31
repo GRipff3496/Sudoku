@@ -297,6 +297,60 @@ class SudokuCore{
         return true;
     }
 
+    getAvailableNumbers() {
+        // Метод, возвращающий массив цифр 1..9,
+        // которые ещё можно поставить хотя бы в одну клетку.
+        // Используется для скрытия "мёртвых" цифр на панели.
+
+        const available = new Set();
+
+        for (let i = 0; i < this.field.length; i++) {
+            const cell = this.field[i];
+            // Клетка должна быть пустой или содержать неверную цифру игрока
+            const isEmpty = cell.value == null;
+            const isWrongPlayer = cell.tag === "player" && cell.value !== this.solution[i];
+            if (!isEmpty && !isWrongPlayer) continue;
+
+            // В эту клетку по решению должна встать цифра solution[i].
+            // Если её ещё нет в available — проверим, что она реально
+            // не конфликтует с уже стоящими цифрами (на случай ручных правок).
+            const n = this.solution[i];
+            if (available.has(n)) continue;
+
+            if (this._canPlaceDigit(n, i)) {
+                available.add(n);
+            }
+        }
+
+        return [...available].sort((a, b) => a - b);
+    }
+
+    _canPlaceDigit(num, index) {
+        // Вспомогательный метод: можно ли поставить num в клетку index,
+        // не нарушая правил судоку относительно текущего поля.
+
+        const row = Math.floor(index / SIZE);
+        const col = index % SIZE;
+
+        for (let c = 0; c < SIZE; c++) {
+            const j = row * SIZE + c;
+            if (j !== index && this.field[j].value === num) return false;
+        }
+        for (let r = 0; r < SIZE; r++) {
+            const j = r * SIZE + col;
+            if (j !== index && this.field[j].value === num) return false;
+        }
+        const br = Math.floor(row / BOX) * BOX;
+        const bc = Math.floor(col / BOX) * BOX;
+        for (let r = br; r < br + BOX; r++) {
+            for (let c = bc; c < bc + BOX; c++) {
+                const j = r * SIZE + c;
+                if (j !== index && this.field[j].value === num) return false;
+            }
+        }
+        return true;
+    }
+
     update(dt = 0){
         // Метод, обновляющий данные ядра (игры, а не кадры).
 
