@@ -1,0 +1,40 @@
+/* Игровое поле и клетки. */
+
+.board {
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    gap: 0;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    max-width: 500px;
+    background: var(--board-bg);
+    border: 3px solid var(--cell-thick);
+    border-radius: var(--radius);
+    overflow: hidden;
+}
+
+.cell {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(18px, 5vw, 28px);
+    font-weight: 700;
+    border: 1px solid var(--cell-border);
+    cursor: pointer;
+    background: var(--board-bg);
+    transition: background 0.12s;
+    color: var(--game-digit);
+}
+
+/* Толстые границы блоков 3x3 */
+.cell[data-col="2"], .cell[data-col="5"] { border-right: 2px solid var(--cell-thick); }
+.cell[data-row="2"], .cell[data-row="5"] { border-bottom: 2px solid var(--cell-thick); }
+
+.cell.game-digit { color: var(--game-digit); cursor: default; }
+.cell.player-digit { color: var(--player-digit); }
+
+.cell.selected { background: var(--selected); }
+.cell.highlight { background: var(--highlight); }
+.cell.error { color: var(--error); animation: shake 0.25s; }
+.cell.clue-flash { animation: flash 0.6s; }

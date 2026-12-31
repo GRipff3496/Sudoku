@@ -1,0 +1,19 @@
+/* Точка входа стилей игры.
+Подключает токены, базовые стили и модули.
+Тема подключается отдельным <link id="theme-stylesheet"> в index.html
+и переключается в рантайме через JS. */
+
+/* 1. Токены (дефолтные значения — fallback, если тема не загрузилась) */
+@import "./tokens.css";
+
+/* 2. Фон (выбери один) */
+@import "./backgrounds/plain.css";
+/* @import "./backgrounds/gradient.css"; */
+
+/* 3. База */
+@import "./base.css";
+@import "./layout.css";
+@import "./board.css";
+@import "./controls.css";
+@import "./overlays.css";
+@import "./effects.css";

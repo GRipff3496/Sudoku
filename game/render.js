@@ -3,7 +3,8 @@
 фона, поля, цифр и визуальных эффектов. */
 
 import { SIZE, BOX } from "./core.js";
-import { t } from "./i18n.js";
+import { t, getLocale, getLocales } from "./i18n.js";
+import { getTheme, getThemes } from "./themes.js";
 
 
 class SudokuRender{
@@ -29,6 +30,8 @@ class SudokuRender{
         this.sfxSlider = document.getElementById("sfx-volume");
         this.musicValueEl = document.getElementById("music-volume-value");
         this.sfxValueEl = document.getElementById("sfx-volume-value");
+        this.langSelect = document.getElementById("lang-select");
+        this.themeSelect = document.getElementById("theme-select");
 
         this.cellEls = [];
         this.numBtnEls = [];
@@ -41,6 +44,8 @@ class SudokuRender{
         this._buildNumpad();
         this._bindEvents();
         this.syncDifficultyUI();
+        this.buildLanguageSelect();
+        this.buildThemeSelect();
         this.applyI18nToDOM();
     }
 
@@ -109,6 +114,18 @@ class SudokuRender{
         this.newBtnEl.addEventListener("click", () => this.main.startGame(this.main.difficulty));
         document.getElementById("btn-play-again").addEventListener("click",
             () => this.main.startGame(this.main.difficulty));
+        
+        // Выпадающий список тем
+        this.themeSelect.addEventListener("change", () => {
+            this.main.setTheme(this.themeSelect.value);
+            this.main.audio.playAudio("click");
+        });
+
+        // Выпадающий список языков
+        this.langSelect.addEventListener("change", () => {
+            this.main.setLanguage(this.langSelect.value);
+            this.main.audio.playAudio("click");
+        });
 
         // Радио-кнопки сложности
         const diffRadios = document.querySelectorAll('input[name="difficulty"]');
@@ -319,6 +336,8 @@ class SudokuRender{
         if (visible) {
             this.updateVolumeControls();
             this.syncDifficultyUI();
+            this.syncLanguageUI();
+            this.syncThemeUI();
         }
     }
 
@@ -333,6 +352,56 @@ class SudokuRender{
         this.endTitle.textContent = t(titleKey);
         this.endMessage.textContent = t(messageKey ?? "");
         this.endOverlay.classList.remove("hidden");
+    }
+
+    buildThemeSelect() {
+        // Наполняет выпадающий список доступными темами.
+        // Названия берутся через t(nameKey), поэтому переводятся
+        // вместе с языком (см. applyI18nToDOM → пересборка).
+
+        const themes = getThemes();
+        this.themeSelect.innerHTML = "";
+        for (const th of themes) {
+            const opt = document.createElement("option");
+            opt.value = th.id;
+            opt.textContent = t(th.nameKey);
+            opt.dataset.nameKey = th.nameKey;
+            this.themeSelect.appendChild(opt);
+        }
+        this.syncThemeUI();
+    }
+
+    syncThemeUI() {
+        // Синхронизирует выбранный пункт списка с текущей темой
+        // и обновляет подписи (на случай смены языка).
+
+        const themes = getThemes();
+        for (const th of themes) {
+            const opt = this.themeSelect.querySelector(`option[value="${th.id}"]`);
+            if (opt) opt.textContent = t(th.nameKey);
+        }
+        this.themeSelect.value = getTheme();
+    }
+
+    buildLanguageSelect() {
+        // Наполняет выпадающий список доступными языками.
+        // Вызывается один раз после initI18n().
+
+        const locales = getLocales();
+        this.langSelect.innerHTML = "";
+        for (const l of locales) {
+            const opt = document.createElement("option");
+            opt.value = l.code;
+            opt.textContent = l.name;
+            this.langSelect.appendChild(opt);
+        }
+        this.syncLanguageUI();
+    }
+
+    syncLanguageUI() {
+        // Синхронизирует выбранный пункт списка с текущим языком.
+
+        this.langSelect.value = getLocale();
     }
 }
 

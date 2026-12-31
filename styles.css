@@ -297,3 +297,34 @@ body {
 .difficulty-option input[type="radio"]:checked ~ .difficulty-text {
     color: var(--accent);
 }
+
+.lang-row {
+    display: grid;
+    grid-template-columns: 80px 1fr;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.lang-row label {
+    text-align: left;
+    color: var(--game-digit);
+}
+
+.lang-row select {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--cell-border);
+    border-radius: var(--radius);
+    background: var(--board-bg);
+    color: var(--game-digit);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    outline: none;
+}
+
+.lang-row select:focus {
+    border-color: var(--accent);
+}

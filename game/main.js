@@ -7,6 +7,8 @@ import { SudokuCore } from "./core.js";
 import { SudokuAudio } from "./audio.js";
 import { SudokuRender } from "./render.js";
 import { SudokuSDK } from "./sdk.js";
+import { setLocale } from "./i18n.js";
+import { setTheme, getTheme } from "./themes.js";
 
 // Сколько миллисекунд держать ошибочную цифру перед автоочисткой
 const ERROR_CLEAR_DELAY_MS = 3000;
@@ -107,6 +109,25 @@ class SudokuMain{
         this.difficulty = diff;
         try { localStorage.setItem(DIFFICULTY_STORAGE_KEY, diff); } catch (e) {}
         this.render.syncDifficultyUI();
+    }
+
+    setTheme(id){
+        // Метод, переключающий тему "на лету".
+        // Вызывается из render при выборе темы в меню.
+
+        setTheme(id);
+        this.render.syncThemeUI();
+    }
+
+    async setLanguage(lang){
+        // Метод, переключающий язык "на лету".
+        // Вызывается из render при выборе языка в меню.
+
+        await setLocale(lang);
+        this.render.applyI18nToDOM();
+        this.render.syncLanguageUI();
+        this.render.syncThemeUI();
+        this.render.fullRender();
     }
 
     selectNumber(num){

@@ -1,0 +1,15 @@
+/* Светлая тема — переопределение токенов. */
+
+:root {
+    --bg: #f4f6fa;
+    --board-bg: #ffffff;
+    --cell-border: #c9d2e0;
+    --cell-thick: #2c3e50;
+    --game-digit: #2c3e50;
+    --player-digit: #586270;
+    --selected: #d6e8ff;
+    --highlight: #eef4ff;
+    --error: #ff5a5a;
+    --accent: #586270;
+    --text: #2c3e50;
+}

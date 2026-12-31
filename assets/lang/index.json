@@ -1,0 +1,7 @@
+{
+  "default": "ru_RU",
+  "locales": [
+    { "code": "ru_RU", "name": "Русский" },
+    { "code": "en_US", "name": "English" }
+  ]
+}

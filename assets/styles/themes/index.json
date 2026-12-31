@@ -1,0 +1,7 @@
+{
+  "default": "light",
+  "themes": [
+    { "id": "light", "nameKey": "theme.light" },
+    { "id": "dark",  "nameKey": "theme.dark" }
+  ]
+}

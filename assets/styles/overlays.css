@@ -1,0 +1,152 @@
+/* Оверлеи, модалки, поля настроек в меню. */
+
+.overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(20, 30, 50, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+}
+
+.overlay.hidden { display: none; }
+
+.modal {
+    background: var(--board-bg);
+    color: var(--text);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    width: min(360px, 90vw);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    text-align: center;
+}
+
+.modal h2 { margin: 0 0 8px; }
+
+/* Строки настроек */
+.lang-row,
+.volume-row {
+    display: grid;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.lang-row {
+    grid-template-columns: 80px 1fr;
+}
+
+.volume-row {
+    grid-template-columns: 80px 1fr 44px;
+}
+
+.lang-row label,
+.volume-row label {
+    text-align: left;
+    color: var(--game-digit);
+}
+
+.lang-row select {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--cell-border);
+    border-radius: var(--radius);
+    background: var(--board-bg);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    outline: none;
+}
+
+.lang-row select:focus { border-color: var(--accent); }
+
+.volume-row input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+
+.volume-row span {
+    text-align: right;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Сложность */
+.difficulty-row {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.difficulty-label {
+    text-align: left;
+    color: var(--game-digit);
+}
+
+.difficulty-options {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.difficulty-option {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.difficulty-option input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.difficulty-option .dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid var(--cell-border);
+    background: var(--board-bg);
+    transition: border-color 0.15s, background 0.15s;
+    position: relative;
+}
+
+.difficulty-option .dot::after {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border-radius: 50%;
+    background: var(--accent);
+    transform: scale(0);
+    transition: transform 0.15s;
+}
+
+.difficulty-option input[type="radio"]:checked + .dot {
+    border-color: var(--accent);
+}
+
+.difficulty-option input[type="radio"]:checked + .dot::after {
+    transform: scale(1);
+}
+
+.difficulty-text {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--game-digit);
+}
+
+.difficulty-option input[type="radio"]:checked ~ .difficulty-text {
+    color: var(--accent);
+}

@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sudoku Web</title>
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="assets/styles/index.css">
+    <link rel="stylesheet" href="assets/styles/themes/light.css" id="theme-stylesheet">
 </head>
 <body>
     <div id="app">
@@ -31,6 +32,16 @@
         <div id="menu-overlay" class="overlay hidden">
             <div class="modal">
                 <h2 data-i18n="menu.title">Меню</h2>
+
+                <div class="lang-row">
+                    <label for="theme-select" data-i18n="menu.theme">Тема</label>
+                    <select id="theme-select"></select>
+                </div>
+
+                <div class="lang-row">
+                    <label for="lang-select" data-i18n="menu.language">Язык</label>
+                    <select id="lang-select"></select>
+                </div>
 
                 <div class="difficulty-row">
                     <span class="difficulty-label" data-i18n="menu.difficulty">Сложность</span>

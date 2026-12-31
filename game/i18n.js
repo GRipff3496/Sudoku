@@ -1,12 +1,13 @@
 /* Файл, отвечающий за локализацию игры.
-Загружает JSON-словари из ./assets/lang/
-и предоставляет функцию t(key, vars) для получения строк. */
+Загружает манифест ./assets/lang/index.json,
+подгружает выбранный словарь и предоставляет t(key, vars). */
 
-const SUPPORTED = ["ru_RU", "en_US"];
-const DEFAULT_LOCALE = "ru_RU";
+const MANIFEST_URL = "../assets/lang/index.json";
 const STORAGE_KEY = "sudoku_lang";
 
-let currentLocale = DEFAULT_LOCALE;
+let locales = [];             // [{ code, name }]
+let defaultLocale = "ru_RU";
+let currentLocale = "ru_RU";
 let messages = {};
 
 function pickLocale() {
@@ -14,19 +15,34 @@ function pickLocale() {
 
     try {
         const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved && SUPPORTED.includes(saved)) return saved;
+        if (saved && locales.some(l => l.code === saved)) return saved;
     } catch (e) {}
 
     const nav = (navigator.language || "").toLowerCase();
-    if (nav.startsWith("ru")) return "ru_RU";
-    if (nav.startsWith("en")) return "en_US";
-    return DEFAULT_LOCALE;
+    for (const l of locales) {
+        const code = l.code.toLowerCase();
+        if (nav === code || nav.startsWith(code.slice(0, 2))) return l.code;
+    }
+    return defaultLocale;
+}
+
+async function loadManifest() {
+    // Загружает список доступных локалей.
+
+    const res = await fetch(MANIFEST_URL);
+    if (!res.ok) throw new Error("Не удалось загрузить манифест локалей");
+    const data = await res.json();
+    locales = Array.isArray(data.locales) ? data.locales : [];
+    defaultLocale = data.default && locales.some(l => l.code === data.default)
+        ? data.default
+        : (locales[0]?.code ?? "ru_RU");
+    return locales;
 }
 
 async function loadLocale(lang) {
     // Загружает JSON-словарь для указанного языка.
 
-    if (!SUPPORTED.includes(lang)) lang = DEFAULT_LOCALE;
+    if (!locales.some(l => l.code === lang)) lang = defaultLocale;
     const res = await fetch(`../assets/lang/${lang}.json`);
     if (!res.ok) throw new Error(`Не удалось загрузить локаль ${lang}`);
     messages = await res.json();
@@ -36,9 +52,10 @@ async function loadLocale(lang) {
 }
 
 export async function initI18n() {
-    // Инициализация: выбирает и загружает язык.
+    // Инициализация: загружает манифест, выбирает и загружает язык.
     // Вызывается один раз при старте игры.
 
+    await loadManifest();
     const lang = pickLocale();
     await loadLocale(lang);
     return lang;
@@ -52,9 +69,14 @@ export async function setLocale(lang) {
 }
 
 export function getLocale() {
-    // Получение текущего языка.
-
     return currentLocale;
+}
+
+export function getLocales() {
+    // Возвращает список доступных локалей [{ code, name }].
+    // Используется для построения выпадающего списка в меню.
+
+    return locales.slice();
 }
 
 export function t(key, vars = {}) {

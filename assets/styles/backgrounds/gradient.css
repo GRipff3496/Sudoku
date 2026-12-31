@@ -1,0 +1,5 @@
+/* Фон-градиент. */
+
+body {
+    background: linear-gradient(160deg, var(--bg) 0%, #e6eefc 100%);
+}
